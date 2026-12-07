@@ -1,0 +1,194 @@
+---
+title: "Fingerhut customer journey EDA"
+author: "Steven Li"
+date: "2026-12-06"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+runtime: shiny
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r libraries}
+library(data.table)
+library(shiny)
+```
+
+Fingerhut is an online retailer that offers credit to customers with limited or poor credit histories. `export-001.csv` is an event log. Each row is one recorded event, such as an application view, a promotion, or a shipment. `event-definitions.csv` describes event types and milestones. The project instructions say promotions were generally not randomized.
+
+## 1. Read the first 1,000 events
+
+Start with a small preview. `head()` shows a few rows so we can see what the columns look like.
+
+```{r readin_subset}
+path <- "ci420-fingerhut/export-001.csv"
+events <- fread(path, nrows = 1000)
+
+head(events)
+```
+
+## 2. Follow one customer and account
+
+Use both IDs to group related events, then order those events by timestamp. The step column counts rows within a pair. If timestamps tie, we use the step column to keep the order in the export.
+
+```{r first_history}
+first_pair <- events[1, .(customer_id, account_id)]
+one_history <- events[
+  first_pair, on = .(customer_id, account_id)
+][order(event_timestamp, journey_steps_until_end)]
+
+head(one_history[, .(journey_steps_until_end, event_timestamp, event_name)], 10)
+```
+
+Try another pair from the preview. We leave out the last pair in the preview because its rows may continue beyond row 1,000.
+
+```{r choose_history}
+preview_pairs <- unique(events[, .(customer_id, account_id)])
+preview_pairs <- head(preview_pairs, -1)
+preview_pairs[, label := paste(customer_id, account_id, sep = " / ")]
+
+selectInput("pair", "Customer ID / account ID", choices = preview_pairs$label)
+
+renderTable({
+  req(input$pair)
+  selected_pair <- preview_pairs[label == input$pair, .(customer_id, account_id)]
+  selected_events <- events[
+    selected_pair, on = .(customer_id, account_id)
+  ][order(event_timestamp, journey_steps_until_end)]
+
+  selected_events[, .(Step = journey_steps_until_end,
+                      Timestamp = format(event_timestamp, tz = "UTC", usetz = TRUE),
+                      Event = event_name)]
+}, digits = 0)
+```
+
+## 3. Find the date range of the full export
+
+The rest of the notebook uses all rows. Read the five columns needed for these checks in one call. This can take a little while when the document starts because the CSV is about 4.2 GB.
+
+```{r readin_full_dataset}
+log <- fread(path, select = c("customer_id", "account_id", "ed_id",
+                            "event_name", "event_timestamp"))
+
+nrow(log)
+range(log$event_timestamp)
+```
+
+## 4. Count web applications, phone applications, and cart activity
+
+`.N` counts rows. `uniqueN(customer_id)` counts people. A customer who views their cart five times contributes five rows and one customer to the cart-view category. A person can appear in several categories.
+
+```{r count_events}
+event_counts <- log[, .(
+  Event_rows = .N,
+  Customers = uniqueN(customer_id)
+), by = .(ed_id, event_name)][order(-Customers)]
+
+event_counts[grepl("application|cart|checkout|order", event_name)]
+```
+
+`application_web_view` records a web application view, and `application_web_submit` records a submission. The phone events record approval, decline, or pending status. This next count combines those phone outcomes and counts each customer once.
+
+```{r phone_customers}
+log[grepl("^application_phone_", event_name), uniqueN(customer_id)]
+```
+
+Use the event dictionary for the stage and milestone. Join on the numeric event code. A blank milestone can still be a recorded event in that stage. The promotion event appears in the export without a row in the dictionary.
+
+```{r event_lookup}
+dictionary <- fread("ci420-fingerhut/event-definitions.csv", encoding = "UTF-8")
+event_details <- merge(event_counts, dictionary[, .(event_definition_id, stage, milestone_number)],
+                       by.x = "ed_id", by.y = "event_definition_id", all.x = TRUE)
+
+selectInput("event_type", "Event to inspect", choices = sort(event_details$event_name),
+            selected = "view_cart")
+
+renderTable({
+  req(input$event_type)
+  event_details[event_name == input$event_type,
+                .(Event = event_name, Stage = stage, Milestone = milestone_number,
+                  Event_rows, Customers)]
+}, digits = 0, na = "")
+```
+
+## 5. Build one summary row per customer and account
+
+`diff()` subtracts each event timestamp from the next one. Inside the table below, it runs separately for every customer–account pair. The comparison to 60 days is in seconds. These flags describe an entire recorded history. We can use them to see why a history might need to be split into journeys for the project.
+
+```{r profile_histories}
+histories <- log[, .(
+  event_rows = .N,
+  first_event = min(event_timestamp),
+  last_event = max(event_timestamp),
+  had_promotion = any(ed_id == 1L),
+  had_shipment = any(ed_id == 28L),
+  gap_at_least_60_days = any(diff(as.numeric(event_timestamp)) >= 60 * 86400),
+  gap_over_60_days = any(diff(as.numeric(event_timestamp)) > 60 * 86400)
+), by = .(customer_id, account_id)]
+
+head(histories)
+summary(histories$event_rows)
+```
+
+```{r check_account_ids}
+# There is already one row per pair, so count those rows for each ID.
+account_counts <- histories[, .(n_customers = .N), by = account_id]
+customer_counts <- histories[, .(n_accounts = .N), by = customer_id]
+
+data.table(
+  customers = nrow(customer_counts),
+  customer_account_pairs = nrow(histories),
+  customers_with_multiple_accounts = customer_counts[n_accounts > 1, .N],
+  account_ids_with_two_customers = account_counts[n_customers == 2, .N]
+)
+```
+
+```{r history_totals}
+histories[, .(
+  histories_with_promotion = sum(had_promotion),
+  histories_with_shipment = sum(had_shipment),
+  histories_with_gap_at_least_60_days = sum(gap_at_least_60_days),
+  histories_with_gap_over_60_days = sum(gap_over_60_days)
+)]
+```
+
+## 6. Check repeated records and shipment timestamps
+
+Count a row as a repeat if its two IDs, event code, label, and timestamp match an earlier row. The sequence number is excluded because it numbers the rows. A repeat could be a logging duplicate or a separate action recorded at the same time. The counts above use the raw event rows.
+
+```{r check_records}
+event_fields <- c("customer_id", "account_id", "ed_id", "event_name", "event_timestamp")
+repeat_rows <- sum(duplicated(log, by = event_fields))
+shipment_times <- log[ed_id == 28L, event_timestamp]
+
+data.table(
+  repeated_rows = repeat_rows,
+  shipment_rows = length(shipment_times),
+  shipments_at_midnight_utc = sum(as.numeric(shipment_times) %% 86400 == 0)
+)
+```
+
+## 7. See when promotions and shipments were recorded
+
+The monthly chart counts event rows. A spike in promotions shows that many records were logged close together. The export gives no campaign ID or eligibility list.
+
+```{r monthly_activity}
+monthly_events <- log[ed_id %in% c(1L, 28L), .(Event_rows = .N),
+                      by = .(ed_id, Month = format(event_timestamp, "%Y-%m", tz = "UTC"))]
+monthly_events[, Month := as.Date(paste0(Month, "-01"))]
+setorder(monthly_events, Month)
+
+selectInput("monthly_event", "Event to plot",
+            choices = c("Promotion issuance" = "1", "Order shipment" = "28"))
+
+renderPlot({
+  req(input$monthly_event)
+  series <- monthly_events[ed_id == as.integer(input$monthly_event)]
+  plot(series$Month, series$Event_rows, type = "b", pch = 16, col = "#245570",
+       xlab = "Month (UTC)", ylab = "Recorded events")
+})
+```
