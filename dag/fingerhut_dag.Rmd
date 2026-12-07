@@ -1,0 +1,42 @@
+---
+title: "Fingerhut causal diagram"
+output: html_document
+---
+
+## Research question
+
+Does offering a promotion increase purchase completion more for lapsed customers than for recently active customers?
+
+```{r dag, echo=FALSE, results='asis', out.width='100%', fig.alt='Fingerhut causal diagram'}
+pdftoppm <- Sys.which("pdftoppm")
+
+if (nzchar(pdftoppm)) {
+  image_path <- tempfile("fingerhut-dag-")
+  status <- system2(pdftoppm, c("-cropbox", "-singlefile", "-png", "-scale-to", "1550",
+                              shQuote("dag.pdf"), shQuote(image_path)))
+  stopifnot(status == 0L)
+  knitr::include_graphics(paste0(image_path, ".png"))
+} else {
+  cat("[View the Fingerhut causal diagram (PDF)](dag.pdf)")
+}
+```
+
+## Why each arrow is in the diagram
+
+Each arrow represents a possible influence. The diagram leaves open how large the influence is and whether it increases or decreases the outcome.
+
+| Arrow | What it means in plain English |
+| --- | --- |
+| **Approval channel → Prior outreach**[^outreach] | Applying by phone or online could change what contact details Fingerhut collects or how it follows up after credit approval. Different follow-up by text or email is one possibility that we have yet to verify. |
+| **Prior outreach → Activity status**[^activity] | An earlier catalog or promotion could prompt a customer to return, making their last recorded action more recent. |
+| **Prior outreach → Promotion offered** | Fingerhut might use past contacts to decide whether to send another offer. It could follow up with someone it contacted before or skip someone it contacted recently. |
+| **Prior outreach → Purchase completed** | A past catalog or promotion could influence a later purchase even among customers in the same activity group. A catalog might give someone a specific item to come back for. |
+| **Activity status → Promotion offered** | Fingerhut might consider how recently someone interacted when deciding whether to send an offer. It could target quiet customers to bring them back or active customers who seem ready to buy. |
+| **Activity status → Purchase completed** | Recent actions may move someone further toward a purchase. Someone who recently worked through checkout may have fewer steps left before the order can ship. |
+| **Unobserved purchase intent → Activity status** | Someone who already wants to buy may return to browse or check a product, making them look more active in the log. |
+| **Unobserved purchase intent → Purchase completed** | Someone who already needs the item may be more likely to buy, even without an offer. |
+| **Promotion offered → Purchase completed** | An offer might give someone a reason to come back and finish buying. This is the effect we want to estimate separately for lapsed and recently active customers. |
+
+[^outreach]: Catalog contact and prior promotions recorded after credit approval and before the promotion window.
+
+[^activity]: Time since the last recorded customer action at the start of the promotion window. Recently active means 7 days or less, in between means more than 7 but less than 30 days, and lapsed means at least 30 but less than 60 days.
