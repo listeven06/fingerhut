@@ -1,0 +1,187 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,graphicx}
+\usepackage[hidelinks]{hyperref}
+\input{output/report_tables.tex}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\subhead}[1]{\par\medskip\textbf{#1}\enspace}
+\newcommand{\tabletitle}[1]{\par\medskip{\bfseries #1}\par}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Do promotions increase purchase completion\\more for lapsed Fingerhut customers?\par}
+\smallskip
+STATS 420 \quad $\cdot$ \quad Fall 2026 \quad $\cdot$ \quad Option A\\
+Three-person team report draft
+\end{center}
+
+\section*{Question and main finding}
+A retailer deciding whom to contact could prioritize customers who have gone quiet, or customers who are still close to ordering. We ask whether issuing a promotion increases the probability of shipment more for a lapsed customer than for a recently active customer, among credit-approved journeys still eligible for an offer. The comparison is the \emph{additional shipments per 100 opportunities} in one activity group versus the other. A difference in the groups' underlying shipment rates alone cannot answer that question.
+
+Across \MainWindows{} comparable half-hour windows, the estimated increase was 1.09 percentage points for lapsed customers and 1.76 for recently active customers. The lapsed-minus-recent difference was \GapEstimate{} points (95\% interval \GapInterval). Both groups were compared over the same dates and outreach histories. This result favors recently active customers on the absolute scale in this population. The ordering reverses when much more sparsely observed comparisons are included. Fingerhut's targeting rules are unavailable, which limits a causal reading of either result.
+
+\section*{What the export records}
+Fingerhut offers retail credit to customers with limited or poor credit histories. The course supplied a real customer event log and a dictionary of event codes, stages and milestones [1, p.~2]. From \FirstDate{} to \LastDate{}, the log records \EventRows{} rows of \EventCodes{} event types, including web and phone credit decisions, catalog contacts, browsing, orders and shipments. An issuance identifies a recipient and a time. The export contains no offer terms, campaign eligibility list or reason for issuance.
+
+Each event has a customer ID, account ID, code, label, UTC timestamp and within-pair step number. The export has no separate episode identifier. We reconstructed journeys within customer--account pairs. There are \ExportCustomers{} customers and \ExportPairs{} pairs. Of those customers, \MultiAccounts{} have multiple accounts, and \SharedAccounts{} account IDs appear under multiple customers. We verified that each pair appears in one contiguous block, its steps run consecutively from one, and its timestamps are nondecreasing.
+
+\newpage
+\section*{Who was eligible when a promotion was issued?}
+We indexed every half-hour UTC window containing a promotion anywhere in the export. A window starting at $t$ includes events at $t$ and ends just before $t+30$ minutes. We used only events strictly before $t$ to construct the following history.
+
+\subhead{Journey and eligibility.} A shipment ends a journey. Otherwise, 60 days without a qualifying event closes it. A later qualifying event starts a new journey. Our primary clock uses all non-promotion events, including catalog contact. This choice prevents an issuance alone from keeping a journey open. We also reran the comparison counting \emph{all} events toward the clock, a literal reading of the handout's inactivity rule. At $t$ the journey must be open, have a phone or web credit approval and at least one recorded customer action, and have no activation, order or shipment. The customer action may precede approval within that journey.
+
+\subhead{Activity and outreach.} Activity $A$ records time since the last selected customer action. Recent means at most 7 days, intermediate means over 7 and under 30, and lapsed means at least 30 and under 60. Catalog mailings and issued promotions do not count as customer actions. Outreach $H$ comprises two yes/no indicators for a catalog contact and an earlier promotion, each strictly after the most recent approval in the journey and before $t$. The appendix lists the event codes. A customer with no recorded action in the previous 60 days is outside these three groups even if a retailer contact kept the journey open.
+
+\subhead{Issuance and completion.} $X=1$ means a promotion was logged for the baseline journey during this window. $X=0$ means none was logged for that journey in this window. The intervention changes issuance in this window only. Eligibility is fixed at opening, so a later action in the half-hour could precede issuance. Later contacts and actions may occur under either choice. $Y=1$ means the journey ended with a shipment timestamp at or after the end of the window. $Y=0$ means it closed without shipment. We used the final export timestamp as the end of observation. Ongoing journeys and shipments inside the window are counted separately and omitted from shipment-rate denominators.
+
+\subhead{What gets counted.} One opportunity is one eligible journey at one window. A long journey can contribute repeatedly, change activity group, or be unoffered in one window and offered in another. Across the \IndexedWindows{} indexed windows, \EligibleWindows{} contain eligible opportunities. We counted \AllOffered{} offered and \AllUnoffered{} unoffered opportunities across all three groups. No window with eligible recipients treated every eligible journey. Even in the April 12, 2022 noon batch, \BatchOffered{} were offered and \BatchUnoffered{} were unoffered. Universal targeting within an undisclosed campaign list remains possible. Its membership and the assignment mechanism cannot be recovered from these counts [1, p.~2; 5, pp.~17--20].
+
+\newpage
+\section*{What identifies the comparison?}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.95\linewidth,pagebox=cropbox]{dag/dag.pdf}
+\caption{The team's causal diagram for an eligible journey within a given promotion window. $U_{AY}$ denotes unobserved purchase intent.}
+\end{figure}
+
+Approval channel $W$ may influence how Fingerhut follows up, giving $W\to H$. Earlier outreach can bring a customer back, affect subsequent targeting and prompt a purchase, giving $H\to A,X,Y$. Recent browsing or checkout may affect whom Fingerhut contacts and how close someone is to shipment, giving $A\to X,Y$. Unobserved purchase intent can drive both customer activity and completion. Finally, $X\to Y$ allows an offer to affect completion through subsequent customer behavior. These arrows express assumptions about a decision process the log only partly records.
+
+Within a fixed window, every path into $X$ begins through $H$ or $A$. Both are measured before issuance, and both are noncolliders where they enter $X$. Conditioning on them blocks all back-door paths. For example, grouping by $A$ blocks $X\leftarrow A\leftarrow U_{AY}\to Y$, but grouping alone leaves $X\leftarrow H\to Y$ open. Conditioning on $A$ can also open the collider in $X\leftarrow H\to A\leftarrow U_{AY}\to Y$. Conditioning on $H$ blocks that path. Under the diagram, $W$ acts through $H$, so no separate adjustment for approval channel is needed [2, pp.~4--7, 11; 3, pp.~36--37]. Subsequent browsing, ordering and outreach may carry an offer's effect and are left out of the adjustment [4, vignette \S5.3].
+
+Let $p_x(a,h,t)$ be the chance of shipment if a journey of activity $a$ and history $h$ at $t$ received issuance status $x$. The back-door formula identifies this probability with $P(Y=1\mid X=x,A=a,H=h,T=t)$ wherever both arms are possible. Calendar time $T$ defines contemporaneous comparisons. To interpret recorded rates causally also requires that the logged issuance represent the decision of interest, that another account's offer does not change this journey's outcome, and that known outcomes represent eligible outcomes within each arm and cell. An undisclosed score, finer measures of activity, or a response to checkout during the window could predict both issuance and shipment within $a,h,t$. Any such residual targeting would violate the diagram's adjustment argument.
+
+\newpage
+\section*{Comparable windows and estimated shipment risks}
+For each half-hour and outreach profile, we required at least 20 offered and 20 unoffered opportunities \emph{with known outcomes in each activity group}. This empirical minimum limits reliance on individual shipments in small cells [4, lecture p.~12]. It preserves \MainProfiles{} window--outreach profiles from \FirstWindow{} through \LastWindow{}. The threshold restricts the target using observed outcome availability as well as treatment counts. It does not establish how Fingerhut assigned offers.
+
+For each retained $(t,h)$, let $w_{th}$ be its share of all \OpportunityCount{} eligible opportunities pooled across the two groups and both arms. Within a group, arm and profile, we estimate $p_x$ by shipments divided by shipments plus closures. Our estimate of the increase for group $a$ is
+\[
+ \widehat\Delta_a=100\sum_{t,h} w_{th}
+ \big[\widehat p_1(a,h,t)-\widehat p_0(a,h,t)\big].
+\]
+The main contrast is $\widehat\Delta_{\rm lapsed}-\widehat\Delta_{\rm recent}$, in percentage points. These are group effects standardized to a common distribution of histories. Averaging each group's effects over its own history would also reflect differences in when and how often the two groups were contacted [5, vignette \S1.2; 6, \S3.2].
+
+We followed the Lecture 4 vignette's sequence of computing the crude difference, predicting under each issuance status and averaging [4, vignette \S\S2, 5]. The crude increases within the retained comparisons were \CrudeRecent{} points for recent and \CrudeLapsed{} for lapsed customers. Discrete histories with both arms observed let us use a separate shipment fraction in each cell. This leaves room for the effect to vary by activity, window and outreach history.
+
+\tabletitle{Table 1. Shipment risk under the common history distribution}
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Shipment (\%)} & \multicolumn{2}{c}{Increase (percentage points)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Activity before window & No offer & Offer & Estimate & 95\% interval\\
+\midrule
+\ResultRows
+\bottomrule
+\end{tabular}
+\end{center}
+The estimated difference in increases is \GapEstimate{} points (\GapInterval). For uncertainty, we drew \CustomerCount{} customer IDs with replacement per replicate, keeping all accounts and opportunities for each draw together. We recalculated risks, pooled weights and both effects together in 499 replicates and used the vignette's basic bootstrap interval [4, vignette pp.~3--4]. This adapts its resampling unit to the repeated histories. The interval assumes independently sampled customers, holds the retained profiles and observed campaigns fixed, and excludes uncertainty about targeting and the choice of support threshold.
+
+\newpage
+\section*{How much depends on the comparison population?}
+The original comparison check counted a window if each group had \emph{some} qualifying outreach history. For the main question, recent and lapsed journeys need the \emph{same} history at the same time. Table 2 shows the consequence of this distinction and of changing the minimum count.
+
+\tabletitle{Table 2. Changing the minimum known outcomes in each arm}
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+Minimum & \multicolumn{2}{c}{Qualifying windows} & Shared & Gap\\
+\cmidrule(lr){2-3}
+per arm & Any history & Same history & profiles & (points)\\
+\midrule
+\ScreenRows
+\bottomrule
+\end{tabular}
+\end{center}
+At five per arm the estimated increase is again smaller for lapsed customers. At one per arm it is larger. That last row admits thousands of additional windows where a single treated observation can determine the treated shipment rate for an entire cell. The pooled weights reflect eligible opportunity counts, which can be large even where very few offers were made. Changing the minimum changes both the windows represented and the precision of their rates. The data do not support a population-wide ranking.
+
+\subhead{What if a promotion keeps a journey open?} We rebuilt histories counting every event toward the 60-day closure rule. Activity recency still uses only customer actions. All \ClockProfiles{} primary profiles in \ClockWindows{} windows still passed the minimum. Recomputing eligibility, shipment outcomes and weights gave increases of \ClockRecent{} points for recent and \ClockLapsed{} for lapsed customers, a gap of \ClockGap{} points. The ordering persisted, but its magnitude fell. This operational choice can affect both who is eligible and which later shipment belongs to the journey.
+
+\subhead{What about intermediate activity?} Requiring all three groups to meet the original minimum left \MidProfiles{} profiles in \MidWindows{} windows. With weights pooled over those three groups, the increases for recent, intermediate and lapsed customers were \MiddleResults{} points, respectively. The middle group does not establish a steady change in promotion response with time since activity.
+
+\subhead{Timing and missing outcomes.} All \ShipmentRows{} shipment rows have midnight UTC timestamps. The date may be informative even when the within-day order of events is uncertain. A midnight entry can make an account appear to have shipped before a later offer that day. In the main comparisons no shipment was timestamped inside the half-hour, and \OngoingCount{} unoffered opportunities were still ongoing (appendix). The export cannot validate the underlying shipment times.
+
+\newpage
+\section*{Sensitivity to unrecorded targeting}
+A customer could be close to completing an order in ways that Fingerhut sees but that the two outreach flags and activity category miss. If that information also affects issuance, the adjusted shipment differences could reflect targeting. Following the binary-outcome example in the Lecture 10 vignette, we divided each group's standardized offer risk by its no-offer risk and calculated $E(R)=R+\sqrt{R(R-1)}$ for the resulting risk ratio $R>1$ [7, \S1.1].
+
+\tabletitle{Table 3. Sensitivity of each group's shipment association}
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Activity before window & Offer/no-offer risk ratio & E-value\\
+\midrule
+\SensitivityRows
+\bottomrule
+\end{tabular}
+\end{center}
+The lapsed group had a lower baseline risk. Its increase was therefore larger on the relative scale even though it was smaller in additional shipments per 100 opportunities. In the vignette's equal-strength scenario, an omitted factor with risk-ratio associations of 1.54 with both issuance and shipment could explain away the recent group's point estimate. The corresponding strength is 2.35 for lapsed customers. For a measured comparison, we treated prior promotion as hidden in the \BenchmarkWindows{} windows with both flag values at the same catalog history. Standardizing over window and catalog history, its issuance and shipment associations were \RecentBenchmark{} for recent customers and \LapsedBenchmark{} for lapsed customers, respectively [7, \S1.2]. These measured strengths calibrate what an omitted factor might do. The log gives no upper limit on such a factor.
+
+\subhead{Could targeting explain the gap itself?} The two E-values concern each group's comparison with no effect. To examine the ranking, consider a specific scenario in which the lapsed effect and both no-offer risks are accurate, while targeting inflates the recent group's offer risk. The recent risk need only fall from 14.23\% to about \TieRisk{}\% to tie the lapsed increase. This requires an inflation factor of \BiasFactor{}. In the vignette's bias-factor calculation, equal confounder associations of strength $s$ permit a factor $s^2/(2s-1)$ [7, \S1.2]. Equal associations of approximately \GapStrength{} in the recent group would allow equality in this scenario. This calculation holds the other risks fixed. Bias in both groups or in the baseline risks could change the ranking differently.
+
+\section*{Conclusion}
+For credit-approved journeys with overlapping issuance histories and at least 20 known outcomes in each arm, the log favors a larger absolute increase among recently active customers. The estimate pertains to an opportunity in the selected windows, so customers who remain eligible longer contribute more. Sparse windows give a different answer, and a modest difference in unrecorded targeting could erase the primary gap. The observed evidence does not justify a general rule to prioritize either group for promotions.
+
+\newpage
+\section*{Sources}
+[1] STATS 420, Fall 2026. \emph{Course Project: Instructions and Options}, pp.~1--2. Fingerhut customer journey export and event dictionary supplied with Option A.
+
+[2] H.~He. \emph{Discussion of Lecture 2: d-Separation}, pp.~4--7, 11. Paths, colliders and blocking.
+
+[3] D.~Ple\v{c}ko. \emph{Lecture 3}, pp.~36--37, back-door criterion and adjustment theorem. Lecture 3 vignette, \S1.1, identification before estimation.
+
+[4] D.~Ple\v{c}ko. \emph{Lecture 4}, pp.~12, 18--19, positivity and regression-based estimation. \emph{Lecture 4 vignette: Causal Effect Estimation: The Obesity Paradox}, \S\S2, 4--5, pp.~2--5, crude contrast, bootstrap and prediction under each exposure.
+
+[5] D.~Ple\v{c}ko. \emph{Lecture 8}, pp.~11, 17--20, subgroup effects and interventional data. \emph{Lecture 8 vignette: Effect Heterogeneity and Randomized Estimation}, \S\S1.1--1.2, 2. See also H.~He, \emph{Discussion of Lecture 8}, pp.~2--5.
+
+[6] \emph{Lecture 9 vignette: Variation Analysis \& ICU Mortality}, \S3.2, pp.~4--5. Standardization to a common distribution across groups.
+
+[7] \emph{Lecture 10 vignette: Sensitivity to Unobserved Confounding}, \S\S1.1--1.2, pp.~3--7. Standardized risks, E-values and the risk-ratio bias factor.
+
+\section*{Appendix A. Denominators and data quality}
+\begin{center}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrr}
+\toprule
+Activity & Offer & Eligible & Shipped & Closed$^{a}$ & Ongoing & In window$^{b}$\\
+\midrule
+\DenominatorRows
+\bottomrule
+\end{tabular}
+\end{center}
+$^{a}$ Closed without shipment. $^{b}$ Shipment timestamp inside the offer window. Every entry counts journey--window opportunities. Only the shipped and closed columns enter the risk denominator. All four categories contribute to the target weights.
+
+Ignoring the step number reveals \DuplicateRows{} repeated event signatures (same pair, code, label and timestamp). These rows were retained in export order because a repeat's cause is unknown. Presence flags and the single issuance indicator per journey--window prevent repeated promotion rows from creating extra treated opportunities. The ordering of different events tied at a timestamp can still affect reconstructed journeys. Outreach at the exact approval time is excluded even if its row follows approval.
+
+\newpage
+\section*{Appendix B. Event definitions and reproduction}
+\begin{center}
+\begin{tabular}{lp{4.32in}}
+\toprule
+Definition & Export codes and use\\
+\midrule
+Approval & 12 web, 15 phone. The latest approval starts the lookback for both outreach flags.\\
+Catalog contact & 20 catalog email, 21 catalog mail.\\
+Promotion & 1, \texttt{promotion\_created}. One or more records for the journey in the half-hour constitute an offer.\\
+Customer action & 2 and 24 campaign clicks, 3 web application submission, 4 browsing, 5 cart view, 6 checkout, 9 catalog request, 11 add to cart, 19 web application view, 23 site registration.\\
+Pre-window exclusions & 7 web order, 18 phone order, 28 shipment, 29 account activation.\\
+Journey clock & Every non-promotion event in the primary analysis. The all-event check adds code 1 to this clock.\\
+\bottomrule
+\end{tabular}
+\end{center}
+Codes 1 and 24 are labeled in the raw export and absent from the supplied dictionary. Other unlisted events can advance the inactivity clock without changing activity status. The dictionary's constant journey ID describes the event schema. The ordinal in the export indexes events within a pair.
+
+\subhead{Reproducing the report.} From the project root, run the following with R, the \texttt{data.table} and \texttt{Matrix} packages, and a LaTeX installation. The analysis reads the export in blocks and carries unfinished pairs into the next block. It verifies the full-period counts for every nonempty arm of the selected windows against a second reconstruction retaining customer IDs. Only aggregated results are written by the analysis.
+\begin{verbatim}
+Rscript source-code/prepare_comparisons.R
+Rscript source-code/promotion_analysis.R
+latexmk -pdf -outdir=output/pdf fingerhut_report.tex
+\end{verbatim}
+The second script uses \texttt{window\_histories.R} to reconstruct records, \texttt{eda/verify\_export.R} to audit the log, and \texttt{report\_tables.R} to generate the numerical input to this report. The exploratory notebook is \texttt{eda/fingerhut\_eda.Rmd}. The team's diagram is included from \texttt{dag/dag.pdf}.
+
+\section*{Contribution statement \normalfont(team confirmation required)}
+\textit{Before submission, replace this paragraph with all three names and each person's actual work.} AI assistance was used to audit code, adapt and run the analysis, check results, and draft the report under the instructor approval reported by the team. Each team member should verify the attribution and the work they will present.
+\end{document}
