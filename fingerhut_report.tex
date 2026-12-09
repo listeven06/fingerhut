@@ -76,7 +76,9 @@ Within a fixed window, every back-door path enters $X$ through $A$ or $H$. Both 
 Let $p_x(a,h,t)$ be the chance of shipment if a journey with activity $a$ and outreach history $h$ at the opening of window $t$ received offer status $x$. The back-door formula identifies this probability with $P(Y=1\mid X=x,A=a,H=h,T=t)$ wherever both arms are possible. For a causal interpretation, the logged offer must represent the decision of interest, another account's offer must not affect this journey's outcome, and known outcomes must represent eligible outcomes within each group, arm and profile. If an undisclosed score, finer measures of activity, or checkout during the window predicts both issuance and shipment after adjustment, the estimated difference may still reflect targeting.
 
 \section{Estimation and results}
-For each half-hour and outreach profile, we required at least 20 offered and 20 unoffered opportunities \emph{with known outcomes in each activity group}. This empirical minimum limits reliance on individual shipments in small cells [4, lecture p.~12]. It preserves \MainProfiles{} window--outreach profiles from \FirstWindow{} through \LastWindow{}. The threshold restricts the target using observed outcome availability as well as treatment counts. It does not establish how Fingerhut assigned offers.
+Across \MainWindows{} windows from \FirstWindow{} through \LastWindow{}, \MainProfiles{} combinations of window and prior outreach history met the comparison criteria. A single window could contribute several histories. Each combination had at least 20 offered and 20 unoffered journeys with known outcomes in each activity group. This minimum limits reliance on rates based on very few observations [4, lecture p.~12].
+
+We first calculated the unadjusted difference in shipment rates between offered and unoffered journeys within each activity group. We then estimated shipment probabilities with and without an offer, averaging over the same mix of promotion windows and prior outreach histories for both groups [4, vignette \S\S2, 5]. Before adjustment, the offered-minus-unoffered differences were \CrudeRecent{} percentage points for recently active customers and \CrudeLapsed{} for lapsed customers.
 
 For each retained $(t,h)$, let $w_{th}$ be its share of all \OpportunityCount{} eligible opportunities pooled across the two groups and both arms. Within a group, arm and profile, we estimate $p_x$ by shipments divided by shipments plus closures. Our estimate of the increase for group $a$ is
 \[
@@ -85,7 +87,7 @@ For each retained $(t,h)$, let $w_{th}$ be its share of all \OpportunityCount{} 
 \]
 The main contrast is $\widehat\Delta_{\rm lapsed}-\widehat\Delta_{\rm recent}$, in percentage points. These are group effects standardized to a common distribution of histories. Averaging each group's effects over its own history would also reflect differences in when and how often the two groups were contacted [5, vignette \S1.2; 6, \S3.2].
 
-We followed the Lecture 4 vignette's sequence of computing the crude difference, predicting under each issuance status and averaging [4, vignette \S\S2, 5]. The crude increases within the retained comparisons were \CrudeRecent{} points for recent and \CrudeLapsed{} for lapsed customers. Discrete histories with both arms observed let us use a separate shipment fraction in each cell. This leaves room for the effect to vary by activity, window and outreach history.
+
 
 \begin{samepage}
 \tabletitle{Table 1. Shipment risk under the common history distribution}
@@ -101,11 +103,10 @@ Activity before window & No offer & Offer & Estimate & 95\% interval\\
 \end{tabular}
 \end{center}
 \end{samepage}
-The estimated difference in increases is \GapEstimate{} points (\GapInterval). For uncertainty, we drew \CustomerCount{} customer IDs with replacement per replicate, keeping all accounts and opportunities for each draw together. We recalculated risks, pooled weights and both effects together in 499 replicates and used the vignette's basic bootstrap interval [4, vignette pp.~3--4]. This adapts its resampling unit to the repeated histories. The interval assumes independently sampled customers, holds the retained profiles and observed campaigns fixed, and excludes uncertainty about targeting and the choice of support threshold.
-
+The lapsed-minus-recent difference was \GapEstimate{} percentage points (95\% interval \GapInterval). We drew \CustomerCount{} customer IDs with replacement per replicate, keeping each customer's accounts and opportunities together. In each of 499 bootstrap replicates, we recalculated the shipment risks, pooled weights and both group effects. We used basic 95\% bootstrap intervals for each effect and for their difference [4, vignette pp.~3--4]. These intervals assume independent customers and hold the selected profiles and observed campaigns fixed.
 
 \subsection{Comparison population and supplementary results}
-The original comparison check counted a window if each group had \emph{some} qualifying outreach history. For the main question, recent and lapsed journeys need the \emph{same} history at the same time. Table 2 shows the consequence of this distinction and of changing the minimum count.
+How much does the result depend on requiring 20 known outcomes per arm? Table 2 keeps the half-hour window length fixed and varies the minimum count. The \emph{Any history} column counts windows where each activity group meets the minimum for some outreach history. \emph{Same history} requires both groups to qualify for the same history within the window. The gap uses the latter comparisons and subtracts the recent group's increase from the lapsed group's increase.
 
 \begin{samepage}
 \tabletitle{Table 2. Changing the minimum known outcomes in each arm}
@@ -121,17 +122,16 @@ per arm & Any history & Same history & profiles & (points)\\
 \end{tabular}
 \end{center}
 \end{samepage}
-At five per arm the estimated increase is again smaller for lapsed customers. At one per arm it is larger. That last row admits thousands of additional windows where a single treated observation can determine the treated shipment rate for an entire cell. The pooled weights reflect eligible opportunity counts, which can be large even where very few offers were made. Changing the minimum changes both the windows represented and the precision of their rates. The data do not support a population-wide ranking.
+At a minimum of 5 per arm, the recent group still had the larger estimated increase. At 1 per arm, the ranking reversed. This last comparison includes 8,697 windows. Where only one offered journey has a known outcome, that journey determines whether the offered shipment rate for its group and profile is 0\% or 100\%. Such a profile can still receive substantial weight if it contains many unoffered journeys. Relaxing the minimum changes both the population and the precision of its rates. The reversal alone cannot tell us which change drove it.
 
-\subhead{What if a promotion keeps a journey open?} We rebuilt histories counting every event toward the 60-day closure rule. Activity recency still uses only customer actions. All \ClockProfiles{} primary profiles in \ClockWindows{} windows still passed the minimum. Recomputing eligibility, shipment outcomes and weights gave increases of \ClockRecent{} points for recent and \ClockLapsed{} for lapsed customers, a gap of \ClockGap{} points. The ordering persisted, but its magnitude fell. This operational choice can affect both who is eligible and which later shipment belongs to the journey.
+\subhead{What if a promotion keeps a journey open?} We repeated the comparison allowing an offer to restart the 60-day inactivity clock. For example, an offer on day 50 could keep a journey open for a shipment on day 65 after the last non-promotion event. The clock can change which journeys are eligible at a later window and which shipments count. Activity recency still uses only customer actions, and ongoing journeys remain outside the shipment-rate denominators. All \ClockProfiles{} profiles in the \ClockWindows{} primary windows still qualified. After recomputing eligibility, outcomes and weights, the estimated increases were \ClockRecent{} points for recent and \ClockLapsed{} for lapsed customers. Under this alternative clock, the lapsed-minus-recent gap narrowed to \ClockGap{} points.
 
-\subhead{What about intermediate activity?} Requiring all three groups to meet the original minimum left \MidProfiles{} profiles in \MidWindows{} windows. With weights pooled over those three groups, the increases for recent, intermediate and lapsed customers were \MiddleResults{} points, respectively. The middle group does not establish a steady change in promotion response with time since activity.
+\subhead{What about intermediate activity?} We required at least 20 offered and 20 unoffered journeys with known outcomes in each of the three activity groups. That is at least 120 known outcomes per qualifying window--outreach combination. Across \MidWindows{} windows, \MidProfiles{} combinations qualified. With weights pooled across all three groups, the estimated increases were \MiddleResults{} percentage points for recent, intermediate and lapsed customers, respectively. Recent customers again had the largest estimate, but the estimates did not decrease steadily with time since the last action.
 
-\subhead{Timing and missing outcomes.} All \ShipmentRows{} shipment rows have midnight UTC timestamps. The date may be informative even when the within-day order of events is uncertain. A midnight entry can make an account appear to have shipped before a later offer that day. In the main comparisons no shipment was timestamped inside the half-hour, and \OngoingCount{} unoffered opportunities were still ongoing (appendix). The export cannot validate the underlying shipment times.
-
+\subhead{Timing and missing outcomes.} All \ShipmentRows{} shipment rows have midnight UTC timestamps. A shipment and an offer on the same date can therefore appear in the wrong order. In the main comparisons, no shipment was timestamped inside the half-hour, and \OngoingCount{} unoffered opportunities were still ongoing (Appendix A).
 
 \section{Sensitivity to unrecorded targeting}
-A customer could be close to completing an order in ways that Fingerhut sees but that the two outreach flags and activity category miss. If that information also affects issuance, the adjusted shipment differences could reflect targeting. Following the binary-outcome example in the Lecture 10 vignette, we divided each group's standardized offer risk by its no-offer risk and calculated $E(R)=R+\sqrt{R(R-1)}$ for the resulting risk ratio $R>1$ [7, \S1.1].
+Fingerhut may have used information about readiness to buy that our activity and outreach measures miss. How strong would such targeting have to be to explain each group's estimated increase? We divided each group's standardized shipment probability with an offer by its probability without one. Both risk ratios $R$ exceeded 1, giving an E-value of $R+\sqrt{R(R-1)}$ [7, \S1.1].
 
 \begin{samepage}
 \tabletitle{Table 3. Sensitivity of each group's shipment association}
@@ -145,13 +145,18 @@ Activity before window & Offer/no-offer risk ratio & E-value\\
 \end{tabular}
 \end{center}
 \end{samepage}
-The lapsed group had a lower baseline risk. Its increase was therefore larger on the relative scale even though it was smaller in additional shipments per 100 opportunities. In the vignette's equal-strength scenario, an omitted factor with risk-ratio associations of 1.54 with both issuance and shipment could explain away the recent group's point estimate. The corresponding strength is 2.35 for lapsed customers. For a measured comparison, we treated prior promotion as hidden in the \BenchmarkWindows{} windows with both flag values at the same catalog history. Standardizing over window and catalog history, its issuance and shipment associations were \RecentBenchmark{} for recent customers and \LapsedBenchmark{} for lapsed customers, respectively [7, \S1.2]. These measured strengths calibrate what an omitted factor might do. The log gives no upper limit on such a factor.
+Lapsed customers started at a lower no-offer risk (2.22\% versus 12.47\%). Their estimated increase was larger relative to that starting point (49\% versus 14\%), but smaller in percentage points.
 
-\subhead{Could targeting explain the gap itself?} The two E-values concern each group's comparison with no effect. To examine the ranking, consider a specific scenario in which the lapsed effect and both no-offer risks are accurate, while targeting inflates the recent group's offer risk. The recent risk need only fall from 14.23\% to about \TieRisk{}\% to tie the lapsed increase. This requires an inflation factor of \BiasFactor{}. In the vignette's bias-factor calculation, equal confounder associations of strength $s$ permit a factor $s^2/(2s-1)$ [7, \S1.2]. Equal associations of approximately \GapStrength{} in the recent group would allow equality in this scenario. This calculation holds the other risks fixed. Bias in both groups or in the baseline risks could change the ranking differently.
+An unmeasured factor with risk-ratio associations of 1.54 each with issuance and shipment, after adjustment, could explain away the recent group's estimated increase. The corresponding threshold was 2.35 for lapsed customers. For comparison, in \BenchmarkWindows{} windows we observed customers with and without a prior promotion at the same catalog history. After standardizing over window and catalog history, prior promotion's associations with current issuance and shipment were \RecentBenchmark{} for recent customers and \LapsedBenchmark{} for lapsed customers, respectively [7, \S1.2]. An unrecorded factor could have stronger or weaker associations.
 
-\section{Conclusion}
-For credit-approved journeys with overlapping issuance histories and at least 20 known outcomes in each arm, the log favors a larger absolute increase among recently active customers. The estimate pertains to an opportunity in the selected windows, so customers who remain eligible longer contribute more. Sparse windows give a different answer, and a modest difference in unrecorded targeting could erase the primary gap. The observed evidence does not justify a general rule to prioritize either group for promotions.
+\subhead{Could targeting explain the gap itself?} Suppose the lapsed group's estimated increase and both groups' no-offer risks are accurate. If adjusting for hidden targeting lowered the recent group's shipment probability with an offer from 14.23\% to \TieRisk{}\%, its increase over 12.47\% would be 1.09 percentage points. Both groups would still show an increase, but the recent group's lead would disappear.
 
+The estimated offer risk is \BiasFactor{} times the risk needed for a tie, an inflation of about 4.9\%. For equal confounder associations of strength $s$, the maximum bias factor is $s^2/(2s-1)$ [7, \S1.2]. Associations of about \GapStrength{} each with issuance and shipment could therefore erase the lead in this scenario. Their actual strengths are unknown.
+
+\section{Conclusion and Limitations}
+Across the \MainWindows{} qualifying windows, offers were associated with a larger increase in shipment probability for recently active customers (1.76 percentage points) than for lapsed customers (1.09 points). The ranking persisted at five known outcomes per arm and under the alternative inactivity clock.
+
+These estimates apply to eligible journey--window opportunities, so customers who stay eligible longer contribute more often. Including sparsely observed windows reversed the ranking, and hidden targeting could erase the primary gap. The evidence does not justify prioritizing either group across all campaigns.
 
 \clearpage
 \section*{References}
