@@ -57,6 +57,9 @@ write_report_tables <- function(r) {
   three <- r$middle_estimates[match(c("recent", "in_between", "lapsed"), activity_group)]
   add("MiddleResults", paste(signed(three$lift), collapse = ", "))
   add("ScreenRows", with(r$screens, rows(minimum, count(loose), count(windows), count(profiles), signed(gap))))
+  bands <- support_contributions(r$arms)
+  add("SupportRows", with(bands, rows(as.character(band), count(profiles_count),
+                                     num(100 * weight), signed(contribution_pp))))
   counts <- r$main[, .(n = sum(n), shipped = sum(shipped), closed = sum(closed),
                        ongoing = sum(ongoing), ambiguous = sum(same_window)), by = .(activity_group, offered)]
   counts[, activity_group := factor(activity_group, levels = main_groups, labels = names_long)]

@@ -27,7 +27,7 @@
 An analysis of Fingerhut customer journeys\par
 \medskip
 STATS 420 Final Report \quad Fall 2026\par
-Three-person team draft
+Steven Li, Daniel Yao, and Timothy Wu
 \end{center}
 \hrule
 \medskip
@@ -35,7 +35,7 @@ Three-person team draft
 \section{Introduction}
 A retailer could send promotions to customers who have gone quiet or to those who are still close to placing an order. We ask whether the effect of a promotion on shipment probability varies with how recently a customer was active. Our primary comparison is between lapsed and recently active customers with an open, credit-approved journey and no recorded activation, order or shipment. We estimate the change in shipment probability within each group and compare those changes in percentage points. A supplementary comparison includes customers with intermediate activity.
 
-Across the \MainWindows{} periods that met our comparison criteria, the estimated increase in shipment probability was 1.09 percentage points for lapsed customers and 1.76 points for recently active customers. The lapsed-minus-recent difference was \GapEstimate{} points (95\% interval \GapInterval). We compared both groups over the same periods and prior outreach histories. The estimated increase was larger for recently active customers in this population. The ordering reversed when we included periods with much sparser comparisons. If Fingerhut selected recipients using information about their likelihood of buying that the log does not record, targeting could explain part of the observed differences.
+Across the \MainWindows{} periods that met our comparison criteria, the estimated increase in shipment probability was 1.09 percentage points for lapsed customers and 1.76 points for recently active customers. The lapsed-minus-recent difference was \GapEstimate{} points (95\% interval \GapInterval). We compared both groups over the same periods and prior outreach histories. The ordering reversed under the least restrictive comparison rule. Almost all the weight in that analysis came from comparisons with only one to four known outcomes in their smallest arm (Section~4.1). If Fingerhut selected recipients using information about their likelihood of buying that the log does not record, targeting could explain part of the observed differences.
 
 \section{Data}
 Fingerhut offers retail credit to customers with limited or poor credit histories [1, p.~2]. Its event log (\texttt{export-001.csv}) contains \EventRows{} records spanning \EventCodes{} event types from \FirstDate{} to \LastDate{}. Each row describes one event for a customer--account pair, such as a credit decision, catalog contact, browsing action, order or shipment. A companion file (\texttt{event-definitions.csv}) describes event codes, stages and milestones. Promotion records identify the recipient and time of issuance. The files give no offer terms, campaign eligibility list or reason for selecting a recipient.
@@ -122,7 +122,23 @@ per arm & Any history & Same history & profiles & (points)\\
 \end{tabular}
 \end{center}
 \end{samepage}
-At a minimum of 5 per arm, the recent group still had the larger estimated increase. At 1 per arm, the ranking reversed. This last comparison includes 8,697 windows. Where only one offered journey has a known outcome, that journey determines whether the offered shipment rate for its group and profile is 0\% or 100\%. Such a profile can still receive substantial weight if it contains many unoffered journeys. Relaxing the minimum changes both the population and the precision of its rates. The reversal alone cannot tell us which change drove it.
+At five per arm, the recent group still had the larger estimated increase. At one per arm, the ranking reversed. To locate the reversal, we grouped the 10,357 retained profiles by the smallest of their four known-outcome counts (recent or lapsed, offered or unoffered). Table 3 keeps the pooled weights from the one-per-arm analysis. Each row contributes its share of the weight multiplied by its opportunity-weighted average lapsed-minus-recent gap, using the same weighting formula as in Section 4 [4, lecture pp.~18--19].
+
+\begin{samepage}
+\tabletitle{Table 3. Contributions to the one-per-arm gap}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Smallest arm & Profiles & Weight (\%) & Contribution (pp)\\
+\midrule
+\SupportRows
+\midrule
+Total & 10,357 & 100.00 & $+3.10$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{samepage}
+Profiles with only 1--4 known outcomes in their smallest arm carried 97.13\% of the weight and contributed $+3.14$ percentage points. The two better-supported sets contributed $-0.03$ and $-0.01$ points, bringing the overall gap to $+3.10$ points in favor of lapsed customers. A profile can have many eligible journeys even when one arm has very few known outcomes. These counts show where the reversal occurred. They cannot distinguish differences in promotion response across populations from variability in shipment rates based on very few observations.
 
 \subhead{What if a promotion keeps a journey open?} We repeated the comparison allowing an offer to restart the 60-day inactivity clock. For example, an offer on day 50 could keep a journey open for a shipment on day 65 after the last non-promotion event. The clock can change which journeys are eligible at a later window and which shipments count. Activity recency still uses only customer actions, and ongoing journeys remain outside the shipment-rate denominators. All \ClockProfiles{} profiles in the \ClockWindows{} primary windows still qualified. After recomputing eligibility, outcomes and weights, the estimated increases were \ClockRecent{} points for recent and \ClockLapsed{} for lapsed customers. Under this alternative clock, the lapsed-minus-recent gap narrowed to \ClockGap{} points.
 
@@ -134,7 +150,7 @@ At a minimum of 5 per arm, the recent group still had the larger estimated incre
 Fingerhut may have used information about readiness to buy that our activity and outreach measures miss. How strong would such targeting have to be to explain each group's estimated increase? We divided each group's standardized shipment probability with an offer by its probability without one. Both risk ratios $R$ exceeded 1, giving an E-value of $R+\sqrt{R(R-1)}$ [7, \S1.1].
 
 \begin{samepage}
-\tabletitle{Table 3. Sensitivity of each group's shipment association}
+\tabletitle{Table 4. Sensitivity of each group's shipment association}
 \begin{center}
 \begin{tabular}{lrr}
 \toprule
@@ -156,7 +172,7 @@ The estimated offer risk is \BiasFactor{} times the risk needed for a tie, an in
 \section{Conclusion and Limitations}
 Across the \MainWindows{} qualifying windows, offers were associated with a larger increase in shipment probability for recently active customers (1.76 percentage points) than for lapsed customers (1.09 points). The ranking persisted at five known outcomes per arm and under the alternative inactivity clock.
 
-These estimates apply to eligible journey--window opportunities, so customers who stay eligible longer contribute more often. Including sparsely observed windows reversed the ranking, and hidden targeting could erase the primary gap. The evidence does not justify prioritizing either group across all campaigns.
+These estimates apply to eligible journey--window opportunities, so customers who stay eligible longer contribute more often. At a minimum of one known outcome per arm, the ranking reversed. Profiles with only one to four known outcomes in their smallest arm accounted for 97\% of the weight in that comparison. Even in the primary analysis, unrecorded targeting could erase the estimated advantage for recent customers. The evidence does not justify prioritizing either group across all campaigns.
 
 \clearpage
 \section*{References}
@@ -208,14 +224,20 @@ Journey clock & Every non-promotion event in the primary analysis. The all-event
 \end{center}
 Codes 1 and 24 are labeled in the raw export and absent from the supplied dictionary. Other unlisted events can advance the inactivity clock without changing activity status. The dictionary's constant journey ID describes the event schema. The ordinal in the export indexes events within a pair.
 
-\subhead{Reproducing the report.} From the project root, run the following with R, the \texttt{data.table} and \texttt{Matrix} packages, and a LaTeX installation. The analysis reads the export in blocks and carries unfinished pairs into the next block. It verifies the full-period counts for every nonempty arm of the selected windows against a second reconstruction retaining customer IDs. Only aggregated results are written by the analysis.
+\subhead{Reproducing the report.} Download the code from \url{https://github.com/listeven06/fingerhut}. From the project root, run the commands below with R (\texttt{data.table} and \texttt{Matrix}) and LaTeX.
 \begin{verbatim}
 Rscript source-code/prepare_comparisons.R
 Rscript source-code/promotion_analysis.R
 latexmk -pdf -outdir=output/pdf fingerhut_report.tex
 \end{verbatim}
-The second script uses \texttt{window\_histories.R} to reconstruct records, \texttt{eda/verify\_export.R} to audit the log, and \texttt{report\_tables.R} to generate the numerical input to this report. The exploratory notebook is \texttt{eda/fingerhut\_eda.Rmd}. The team's diagram is included from \texttt{dag/dag.pdf}.
+The scripts read complete customer--account histories across file blocks and write aggregate results. A second reconstruction verifies counts in the selected windows. For Table~3, the code checks that the contributions sum to the Table~2 gap. See \texttt{eda/fingerhut\_eda.Rmd} for the exploratory analysis and \texttt{dag/dag.pdf} for the diagram.
 
-\section*{Contribution statement \normalfont(team confirmation required)}
-\textit{Before submission, replace this paragraph with all three names and each person's actual work.} AI assistance was used to audit code, adapt and run the analysis, check results, and draft the report under the instructor approval reported by the team. Each team member should verify the attribution and the work they will present.
+\section*{Contribution statement}
+\textbf{Steven Li} conducted the main analysis comparing promotion-associated changes in shipment probability for recently active and lapsed customers. He drafted the report, including the explanation of the causal assumptions, estimation procedure, and primary findings.
+
+\textbf{Daniel Yao} worked on the exploratory data analysis of the event log and customer journeys. He also helped revise the report's description of the data and analysis.
+
+\textbf{Timothy Wu} worked on the supplementary analyses examining how the findings varied with the comparison criteria and journey definitions. He helped interpret those checks and finalize the report.
+
+The team used instructor-approved AI assistance to audit code, adapt and run the analysis, check results, and draft and edit the report.
 \end{document}

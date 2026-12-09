@@ -115,6 +115,22 @@ summarize_screen <- function(arms, minimum) {
              profiles = uniqueN(fit, by = profiles), gap = gap(standardize(fit)))
 }
 
+# Partition the one-per-arm estimate using the same pooled opportunity weights.
+support_contributions <- function(arms) {
+  retained <- supported_arms(arms, main_groups, 1L)
+  retained[, minimum := min(shipped + closed), by = profiles]
+  retained[, band := cut(minimum, c(0, 4, 19, Inf), labels = c("1--4", "5--19", "20+"))]
+  total <- sum(retained$n)
+  result <- retained[, {
+    share <- sum(n) / total
+    list(profiles_count = uniqueN(.SD, by = profiles), weight = share,
+         contribution_pp = share * gap(standardize(.SD)))
+  }, by = band]
+  stopifnot(isTRUE(all.equal(sum(result$weight), 1)),
+            isTRUE(all.equal(sum(result$contribution_pp), gap(standardize(retained)))))
+  result[order(band)]
+}
+
 run_analysis <- function(cells, index, details) {
   arms <- as_arms(cells)
   stopifnot(all(arms$n == arms$shipped + arms$closed + arms$ongoing + arms$same_window))
