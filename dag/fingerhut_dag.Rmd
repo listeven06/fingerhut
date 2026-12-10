@@ -5,7 +5,7 @@ output: html_document
 
 ## Research question
 
-Does offering a promotion increase purchase completion more for lapsed customers than for recently active customers?
+Does offering a promotion increase purchase completion more for lapsed customers than for recently active customers? We also compare the effect of a promotion on next-day product browsing in these two groups.
 
 ```{r dag, echo=FALSE, results='asis', out.width='100%', fig.alt='Fingerhut causal diagram'}
 pdftoppm <- Sys.which("pdftoppm")
@@ -13,11 +13,11 @@ pdftoppm <- Sys.which("pdftoppm")
 if (nzchar(pdftoppm)) {
   image_path <- tempfile("fingerhut-dag-")
   status <- system2(pdftoppm, c("-cropbox", "-singlefile", "-png", "-scale-to", "1550",
-                              shQuote("dag.pdf"), shQuote(image_path)))
+                              shQuote("dag_browsing.pdf"), shQuote(image_path)))
   stopifnot(status == 0L)
   knitr::include_graphics(paste0(image_path, ".png"))
 } else {
-  cat("[View the Fingerhut causal diagram (PDF)](dag.pdf)")
+  cat("[View the Fingerhut causal diagram (PDF)](dag_browsing.pdf)")
 }
 ```
 
@@ -35,7 +35,13 @@ Each arrow represents a possible influence. The diagram leaves open how large th
 | **Activity status → Purchase completed** | Recent actions may move someone further toward a purchase. Someone who recently worked through checkout may have fewer steps left before the order can ship. |
 | **Unobserved purchase intent → Activity status** | Someone who already wants to buy may return to browse or check a product, making them look more active in the log. |
 | **Unobserved purchase intent → Purchase completed** | Someone who already needs the item may be more likely to buy, even without an offer. |
-| **Promotion offered → Purchase completed** | An offer might give someone a reason to come back and finish buying. This is the effect we want to estimate separately for lapsed and recently active customers. |
+| **Promotion offered → Purchase completed** | A customer may use an offer to order something already in their cart. This arrow allows routes to shipment outside the measured browsing pathway. |
+| **Activity status → Subsequent browsing** | Someone who visited recently may return to look at products the next day. |
+| **Unobserved purchase intent → Subsequent browsing** | A customer who already intends to buy may return to look at a product even without a promotion. |
+| **Promotion offered → Subsequent browsing** | An offer may prompt a new visit to look at products. |
+| **Subsequent browsing → Purchase completed** | Browsing could help a customer choose an item and place an order that ships. |
+
+The diagram assumes earlier outreach influences subsequent browsing through baseline activity or the current promotion. A later visit prompted directly by an old catalog would violate this assumption. Within each window we adjust for activity and prior outreach when estimating promotion effects. Unmeasured purchase intent remains a common cause of browsing and shipment, which prevents identification of the natural direct and indirect effects (Lecture 3, pp. 36–37 and Lecture 6 vignette, §2.3).
 
 [^outreach]: Catalog contact and prior promotions recorded after credit approval and before the promotion window.
 
