@@ -25,7 +25,7 @@ Fingerhut is an online retailer that offers credit to customers with limited or 
 Start with a small preview. `head()` shows a few rows so we can see what the columns look like.
 
 ```{r readin_subset}
-path <- "ci420-fingerhut/export-001.csv"
+path <- "../ci420-fingerhut/export-001.csv"
 events <- fread(path, nrows = 1000)
 
 head(events)
@@ -100,7 +100,7 @@ log[grepl("^application_phone_", event_name), uniqueN(customer_id)]
 Use the event dictionary for the stage and milestone. Join on the numeric event code. A blank milestone can still be a recorded event in that stage. The promotion event appears in the export without a row in the dictionary.
 
 ```{r event_lookup}
-dictionary <- fread("ci420-fingerhut/event-definitions.csv", encoding = "UTF-8")
+dictionary <- fread("../ci420-fingerhut/event-definitions.csv", encoding = "UTF-8")
 event_details <- merge(event_counts, dictionary[, .(event_definition_id, stage, milestone_number)],
                        by.x = "ed_id", by.y = "event_definition_id", all.x = TRUE)
 
