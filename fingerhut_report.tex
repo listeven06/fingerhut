@@ -34,10 +34,9 @@ Steven Li, Daniel Yao, and Timothy Wu
 \medskip
 
 \section{Introduction}
-When deciding whom to contact, a retailer may want to know which customers are more likely to complete a purchase because they received a promotion. Does the effect of offering a promotion on purchase completion vary with how recently a customer was active? We compare lapsed and recently active customers with eligible, credit-approved Fingerhut journeys and measure purchase completion by whether an order ships. To understand how the two groups respond earlier in the purchase process, we also examine whether an offer changes their probability of browsing products the next day.
+Promotions are one way retailers encourage customers to complete purchases, but customers may respond differently depending on how recently they interacted with the company. A promotion could reinforce interest among active customers or help bring back customers who have gone quiet. Understanding which group benefits more can help retailers decide how to allocate their marketing resources.
 
-In the primary comparison, recently active customers had the larger estimated increase in shipment probability, while the two groups had similar estimated increases in next-day browsing.
-
+That comparison is difficult because retailers may choose whom to promote based on customers’ likelihood of buying. Promoted customers might have purchased even without an offer. We use data from Fingerhut, an American catalog and online retailer. We compare promoted and unpromoted customer journeys while accounting for recorded activity, prior outreach, and promotion timing. This estimates a causal effect only if the data captures the main reasons Fingerhut chose whom to promote.
 \section{Data}
 Fingerhut offers retail credit to customers with limited or poor credit histories [1, p.~2]. Its event log (\texttt{export-001.csv}) contains \EventRows{} records spanning \EventCodes{} event types from \FirstDate{} to \LastDate{}. Each row describes one event for a customer--account pair, such as a credit decision, catalog contact, browsing action, order or shipment. A companion file (\texttt{event-definitions.csv}) describes event codes, stages and milestones. Promotion records identify the recipient and time of issuance. The files give no offer terms, campaign eligibility list or reason for selecting a recipient.
 
