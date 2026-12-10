@@ -5,6 +5,7 @@
 \usepackage[hidelinks]{hyperref}
 \renewcommand{\rmdefault}{ptm}
 \input{output/report_tables.tex}
+\input{output/browsing_table.tex}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \clubpenalty=10000\relax
@@ -22,7 +23,7 @@
 \raggedright
 \begin{center}
 \vspace*{12pt}
-{\fontsize{20}{23}\selectfont\bfseries Do promotions increase purchase completion\\more for lapsed Fingerhut customers?\par}
+{\fontsize{20}{23}\selectfont\bfseries Does the effect of a promotion on purchase\\completion vary with customer activity?\par}
 \smallskip
 An analysis of Fingerhut customer journeys\par
 \medskip
@@ -33,9 +34,9 @@ Steven Li, Daniel Yao, and Timothy Wu
 \medskip
 
 \section{Introduction}
-A retailer could send promotions to customers who have gone quiet or to those who are still close to placing an order. We ask whether the effect of a promotion on shipment probability varies with how recently a customer was active. Our primary comparison is between lapsed and recently active customers with an open, credit-approved journey and no recorded activation, order or shipment. We estimate the change in shipment probability within each group and compare those changes in percentage points. A supplementary comparison includes customers with intermediate activity.
+When deciding whom to contact, a retailer may want to know which customers are more likely to complete a purchase because they received a promotion. Does the effect of offering a promotion on purchase completion vary with how recently a customer was active? We compare lapsed and recently active customers with eligible, credit-approved Fingerhut journeys and measure purchase completion by whether an order ships. To understand how the two groups respond earlier in the purchase process, we also examine whether an offer changes their probability of browsing products the next day.
 
-Across the \MainWindows{} periods that met our comparison criteria, the estimated increase in shipment probability was 1.09 percentage points for lapsed customers and 1.76 points for recently active customers. The lapsed-minus-recent difference was \GapEstimate{} points (95\% interval \GapInterval). We compared both groups over the same periods and prior outreach histories. The ordering reversed under the least restrictive comparison rule. Almost all the weight in that analysis came from comparisons with only one to four known outcomes in their smallest arm (Section~4.1). If Fingerhut selected recipients using information about their likelihood of buying that the log does not record, targeting could explain part of the observed differences.
+In the primary comparison, recently active customers had the larger estimated increase in shipment probability, while the two groups had similar estimated increases in next-day browsing.
 
 \section{Data}
 Fingerhut offers retail credit to customers with limited or poor credit histories [1, p.~2]. Its event log (\texttt{export-001.csv}) contains \EventRows{} records spanning \EventCodes{} event types from \FirstDate{} to \LastDate{}. Each row describes one event for a customer--account pair, such as a credit decision, catalog contact, browsing action, order or shipment. A companion file (\texttt{event-definitions.csv}) describes event codes, stages and milestones. Promotion records identify the recipient and time of issuance. The files give no offer terms, campaign eligibility list or reason for selecting a recipient.
@@ -69,9 +70,11 @@ For the primary comparison, at least one outreach profile in a window had to con
 \caption{Causal diagram for an eligible journey within a given promotion window. $U_{AY}$ denotes unobserved purchase intent.}
 \end{figure}
 
-The arrows in Figure~1 express assumptions about how Fingerhut and its customers behave. Approval by phone or online may influence how Fingerhut follows up ($W\to H$). Earlier outreach may prompt a customer to return ($H\to A$), influence whether Fingerhut sends another promotion ($H\to X$), or encourage a later purchase ($H\to Y$). Recent browsing or checkout may influence whether Fingerhut offers the customer a promotion ($A\to X$) and how likely the customer is to complete the purchase ($A\to Y$). Unobserved purchase intent may lead a customer to return ($U_{AY}\to A$) and make shipment more likely ($U_{AY}\to Y$). An offer may itself prompt a purchase that ends in shipment ($X\to Y$).
+The arrows in Figure~1 express assumptions about how Fingerhut and its customers behave. Approval by phone or online may influence how Fingerhut follows up ($W\to H$). Earlier outreach may prompt a customer to return ($H\to A$), influence whether Fingerhut sends another promotion ($H\to X$), or encourage a later purchase ($H\to Y$). Recent browsing or checkout may influence whether Fingerhut offers the customer a promotion ($A\to X$) and how likely the customer is to complete the purchase ($A\to Y$). Unobserved purchase intent may lead a customer to return ($U_{AY}\to A$) and make shipment more likely ($U_{AY}\to Y$). A promotion may prompt subsequent product browsing ($X\to M$), which could lead to shipment ($M\to Y$). The arrow $X\to Y$ allows an offer to influence shipment through other routes, such as a customer ordering an item already in their cart.
 
-Within a fixed window, every back-door path enters $X$ through $A$ or $H$. Both are measured before issuance, and each is a noncollider where its arrow enters $X$. Conditioning on both therefore blocks all such paths. For example, grouping by $A$ blocks $X\leftarrow A\leftarrow U_{AY}\to Y$, but leaves $X\leftarrow H\to Y$ open. It can also open the collider in $X\leftarrow H\to A\leftarrow U_{AY}\to Y$. Conditioning on $H$ blocks both remaining paths. Approval channel acts through $H$ in the diagram, so separate adjustment for channel is unnecessary [2, pp.~4--7, 11; 3, pp.~36--37]. Later browsing, ordering and outreach may carry an offer's effect and are left out of the adjustment [4, vignette \S5.3].
+We assume that both recent activity and purchase intent influence subsequent browsing ($A\to M$, $U_{AY}\to M$). Earlier outreach acts on browsing through activity or the current promotion in this diagram. An old catalog that prompts a visit even among customers with the same activity and offer status would violate that assumption. Prior outreach is included in the adjustment either way.
+
+Within a fixed window, every back-door path enters $X$ through $A$ or $H$. Both are measured before issuance, and each is a noncollider where its arrow enters $X$. Conditioning on both therefore blocks all such paths from promotion to either shipment or browsing. For example, grouping by $A$ blocks $X\leftarrow A\leftarrow U_{AY}\to Y$, but leaves $X\leftarrow H\to Y$ open. It can also open the collider in $X\leftarrow H\to A\leftarrow U_{AY}\to Y$. Conditioning on $H$ blocks both remaining paths. Approval channel acts through $H$ in the diagram, so separate adjustment for channel is unnecessary [2, pp.~4--7, 11; 3, pp.~36--37]. Later browsing, ordering and outreach may carry an offer's effect and are left out of the adjustment [4, vignette \S5.3].
 
 Let $p_x(a,h,t)$ be the chance of shipment if a journey with activity $a$ and outreach history $h$ at the opening of window $t$ received offer status $x$. The back-door formula identifies this probability with $P(Y=1\mid X=x,A=a,H=h,T=t)$ wherever both arms are possible. For a causal interpretation, the logged offer must represent the decision of interest, another account's offer must not affect this journey's outcome, and known outcomes must represent eligible outcomes within each group, arm and profile. If an undisclosed score, finer measures of activity, or checkout during the window predicts both issuance and shipment after adjustment, the estimated difference may still reflect targeting.
 
@@ -146,11 +149,35 @@ Profiles with only 1--4 known outcomes in their smallest arm carried 97.13\% of 
 
 \subhead{Timing and missing outcomes.} All \ShipmentRows{} shipment rows have midnight UTC timestamps. A shipment and an offer on the same date can therefore appear in the wrong order. In the main comparisons, no shipment was timestamped inside the half-hour, and \OngoingCount{} unoffered opportunities were still ongoing (Appendix A).
 
+\subsection{Do promotions bring customers back to browse?}
+We counted an opportunity as $M=1$ if the same journey recorded product browsing (code 4) in the 24 hours starting at the close of the offer window and strictly before its first recorded order or shipment. All other opportunities counted as zero, including journeys that ordered before follow-up began. Both arms had a full day of export coverage in all \MainWindows{} windows. Starting at the close rules out browsing before issuance but misses responses during the offer window. The measure captures recorded browsing only.
+
+For each of the \MainProfiles{} profiles, we divided opportunities with qualifying browsing by all eligible opportunities in each group and arm, including those whose eventual shipment was unresolved. We applied the same pooled weights and customer bootstrap as for shipment [4, vignette \S5 and pp.~3--4]. Before adjustment, offered journeys had lower browsing rates in both groups. Giving both arms the same mix of windows and outreach histories reversed the sign in both comparisons.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\tabletitle{Table 4. Next-day product browsing under the common history distribution}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Browsing (\%)} & \multicolumn{2}{c}{Difference (percentage points)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Activity before window & No offer & Offer & Estimate & 95\% interval\\
+\midrule
+\BrowsingRows
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+The estimated absolute increases in browsing were nearly identical. The interval for their difference includes modest advantages for either group.
+
+\subhead{How much of the shipment effect passes through browsing?} Table~1 estimates the total effect of offering a promotion on shipment, including any effect that passes through browsing. Table~4 estimates the effect of the offer on next-day browsing. To determine how much of the shipment effect passes through browsing, we would also need to establish how browsing itself affects shipment. Even among customers with the same activity status, outreach history and offer status in the same window, someone who already intends to buy may be more likely both to browse and to place an order that ships. This unmeasured purchase intent leaves the path $M\leftarrow U_{AY}\to Y$ open, so we cannot identify the natural direct or indirect effect on shipment under this DAG [8, \S2.3, pp.~6--7].
+
 \section{Sensitivity to unrecorded targeting}
 Fingerhut may have used information about readiness to buy that our activity and outreach measures miss. How strong would such targeting have to be to explain each group's estimated increase? We divided each group's standardized shipment probability with an offer by its probability without one. Both risk ratios $R$ exceeded 1, giving an E-value of $R+\sqrt{R(R-1)}$ [7, \S1.1].
 
 \begin{samepage}
-\tabletitle{Table 4. Sensitivity of each group's shipment association}
+\tabletitle{Table 5. Sensitivity of each group's shipment association}
 \begin{center}
 \begin{tabular}{lrr}
 \toprule
@@ -170,7 +197,7 @@ An unmeasured factor with risk-ratio associations of 1.54 each with issuance and
 The estimated offer risk is \BiasFactor{} times the risk needed for a tie, an inflation of about 4.9\%. For equal confounder associations of strength $s$, the maximum bias factor is $s^2/(2s-1)$ [7, \S1.2]. Associations of about \GapStrength{} each with issuance and shipment could therefore erase the lead in this scenario. Their actual strengths are unknown.
 
 \section{Conclusion and Limitations}
-Across the \MainWindows{} qualifying windows, offers were associated with a larger increase in shipment probability for recently active customers (1.76 percentage points) than for lapsed customers (1.09 points). The ranking persisted at five known outcomes per arm and under the alternative inactivity clock.
+Across the \MainWindows{} qualifying windows, offers were associated with a larger increase in shipment probability for recently active customers (1.76 percentage points) than for lapsed customers (1.09 points). The ranking persisted at five known outcomes per arm and under the alternative inactivity clock. For next-day browsing, the adjusted increases were nearly the same in both groups. This comparison gives little indication that offers bring one group back to browse more often. It cannot explain the difference in shipment response.
 
 These estimates apply to eligible journey--window opportunities, so customers who stay eligible longer contribute more often. At a minimum of one known outcome per arm, the ranking reversed. Profiles with only one to four known outcomes in their smallest arm accounted for 97\% of the weight in that comparison. Even in the primary analysis, unrecorded targeting could erase the estimated advantage for recent customers. The evidence does not justify prioritizing either group across all campaigns.
 
@@ -189,6 +216,8 @@ These estimates apply to eligible journey--window opportunities, so customers wh
 [6] \emph{Lecture 9 vignette: Variation Analysis \& ICU Mortality}, \S3.2, pp.~4--5. Standardization to a common distribution across groups.
 
 [7] \emph{Lecture 10 vignette: Sensitivity to Unobserved Confounding}, \S\S1.1--1.2, pp.~3--7. Standardized risks, E-values and the risk-ratio bias factor.
+
+[8] \emph{Lecture 6 vignette: Effects on the Treated and Natural Effects}, \S\S2.1--2.3, pp.~4--7. Identification of natural direct and indirect effects.
 
 \section*{Appendix A. Denominators and data quality}
 \begin{center}
@@ -228,16 +257,15 @@ Codes 1 and 24 are labeled in the raw export and absent from the supplied dictio
 \begin{verbatim}
 Rscript source-code/prepare_comparisons.R
 Rscript source-code/promotion_analysis.R
+Rscript source-code/browsing_analysis.R
 latexmk -pdf -outdir=output/pdf fingerhut_report.tex
 \end{verbatim}
-The scripts read complete customer--account histories across file blocks and write aggregate results. A second reconstruction verifies counts in the selected windows. For Table~3, the code checks that the contributions sum to the Table~2 gap. See \texttt{eda/fingerhut\_eda.Rmd} for the exploratory analysis and \texttt{dag/dag.pdf} for the diagram.
+The browsing script rebuilds outcomes from the export, verifies the eligible counts against the shipment analysis and writes Table~4. Its optional \texttt{--resume} flag reuses the saved counts. The exploratory analysis is in \texttt{eda/fingerhut\_eda.Rmd}.
 
 \section*{Contribution statement}
-\textbf{Steven Li} conducted the main analysis comparing promotion-associated changes in shipment probability for recently active and lapsed customers. He drafted the report, including the explanation of the causal assumptions, estimation procedure, and primary findings.
+\textbf{Steven Li} conducted the main shipment analysis and drafted the report, including the causal assumptions, methods and primary results.
+\textbf{Daniel Yao} explored the event log and customer journeys and helped revise the description of the data and analysis.
+\textbf{Timothy Wu} worked on supplementary comparisons of eligibility criteria and journey definitions, helped interpret those checks and finalized the report.
 
-\textbf{Daniel Yao} worked on the exploratory data analysis of the event log and customer journeys. He also helped revise the report's description of the data and analysis.
-
-\textbf{Timothy Wu} worked on the supplementary analyses examining how the findings varied with the comparison criteria and journey definitions. He helped interpret those checks and finalize the report.
-
-The team used instructor-approved AI assistance to audit code, adapt and run the analysis, check results, and draft and edit the report.
+The team used instructor-approved AI assistance to audit code, adapt and run analyses, verify results, and draft and edit the report.
 \end{document}
