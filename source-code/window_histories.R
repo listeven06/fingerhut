@@ -5,7 +5,7 @@ source("eda/verify_export.R")
 # Explicitly enumerate baseline records in the selected windows. An interval
 # starts just after an event and includes the exact time of the next event,
 # because baseline history is strictly before the window.
-window_records <- function(d, windows, cutoff, all_events = FALSE) {
+window_records <- function(d, windows, cutoff, all_events = FALSE, measure = NULL) {
   first <- d$journey_steps_until_end == 1L
   tick <- all_events | d$ed_id != 1L
   clock <- last_row(tick)
@@ -49,24 +49,16 @@ window_records <- function(d, windows, cutoff, all_events = FALSE) {
                  d$ed_id[pmax(clock, 1L)] != 28L & d$time - d$time[pmax(clock, 1L)] < 60 * DAY)
   hits <- unique(data.table(episode = episode[promo], w = floor(d$time[promo] / WINDOW) * WINDOW))
   out[hits, on = .(episode, w), offered := TRUE]
+  if (!is.null(measure)) return(measure(out, d, episode))
   out[, episode := NULL]
   out
 }
 
-read_window_histories <- function(path, windows, cutoff) {
+visit_window_blocks <- function(path, process) {
   con <- file(path, "rt")
   on.exit(close(con))
   header <- readLines(con, 1L)
   carry <- NULL
-  main <- alternative <- audits <- list()
-  process <- function(d) {
-    if (!nrow(d)) return()
-    i <- length(audits) + 1L
-    audits[[i]] <<- audit_block(d)
-    main[i] <<- list(window_records(d, windows, cutoff))
-    alternative[i] <<- list(window_records(d, windows, cutoff, all_events = TRUE))
-    if (i %% 20L == 0L) message(i, " blocks checked against selected windows")
-  }
   repeat {
     lines <- readLines(con, 500000L, warn = FALSE)
     if (!length(lines)) break
@@ -81,5 +73,19 @@ read_window_histories <- function(path, windows, cutoff) {
     process(d[seq_len(tail_start - 1L)])
   }
   process(carry)
+  invisible(NULL)
+}
+
+read_window_histories <- function(path, windows, cutoff) {
+  main <- alternative <- audits <- list()
+  process <- function(d) {
+    if (!nrow(d)) return()
+    i <- length(audits) + 1L
+    audits[[i]] <<- audit_block(d)
+    main[i] <<- list(window_records(d, windows, cutoff))
+    alternative[i] <<- list(window_records(d, windows, cutoff, all_events = TRUE))
+    if (i %% 20L == 0L) message(i, " blocks checked against selected windows")
+  }
+  visit_window_blocks(path, process)
   list(records = rbindlist(main), all_events = rbindlist(alternative), audit = combine_audits(audits))
 }
