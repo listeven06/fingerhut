@@ -13,11 +13,11 @@ pdftoppm <- Sys.which("pdftoppm")
 if (nzchar(pdftoppm)) {
   image_path <- tempfile("fingerhut-dag-")
   status <- system2(pdftoppm, c("-cropbox", "-singlefile", "-png", "-scale-to", "1550",
-                              shQuote("dag_browsing.pdf"), shQuote(image_path)))
+                              shQuote("dag.pdf"), shQuote(image_path)))
   stopifnot(status == 0L)
   knitr::include_graphics(paste0(image_path, ".png"))
 } else {
-  cat("[View the Fingerhut causal diagram (PDF)](dag_browsing.pdf)")
+  cat("[View the Fingerhut causal diagram (PDF)](dag.pdf)")
 }
 ```
 
